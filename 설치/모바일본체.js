@@ -121,7 +121,7 @@ function cue살피기(r, 찾) {
   const 이미지 = 이름들.some(n => { if (!/\.(bin|img)$/i.test(n)) return false; const k = 이미지종류(path.join(폴더, n)); return k ? k === '창2' : !/창1|GENESIS1|창세기전1/i.test(n.normalize('NFC')); });   /* 정본 427 — 안을 보고 · 못 열면 이름 */
   const 큐들 = 이름들.filter(n => /\.cue$/i.test(n));
   /* 정본 470 — cue 가 있어도 음악 트랙을 못 읽으면(꼴이 다르거나 이미지와 안 맞음) «없음»과 같게 연결 단추를 보인다 · 까닭으로 안내 글을 가른다 */
-  const 씀 = 큐들.some(n => 큐쓸수있나(path.join(폴더, n)) > 0);
+  const 씀 = 큐들.some(n => 큐쓸수있나(path.join(폴더, n)) > 0) || (!root__원본표끔() && !!원본크기이미지([폴더]));   /* 정본 529 — 원본 크기 이미지면 cue 없이도 낸다 */
   return { 없음: 이미지 && !씀, 까닭: 이미지 && !씀 ? (큐들.length ? '못읽음' : '없음') : null, 큐: 큐들.map(n => n.normalize('NFC')), 폴더 };
 }
 /* ── 원본 파일 찾기 — 올린 것 + 바깥 앱 폴더 ── */
@@ -229,6 +229,30 @@ function 큐트랙(글) {
   }
   return 트랙;
 }
+/* 정본 529 — cue 가 없거나 음악 트랙을 못 읽는 cue 뿐이어도, 이미지가 창세기전 2 원본 CD 와 바이트 수가 같으면 원본 cue 의 트랙 표로 배경음을 낸다
+ *   근거: 01_원본게임/창세기전2/Genesis2/GENESIS2.cue (FILE "GENESIS2.bin" · TRACK 01 MODE1/2352 · 02~19 AUDIO · INDEX 01 아래 값) · 그 bin 649,119,072 바이트
+ *   배경음진단_휴대폰_20261127_015802·20261127_224626: 원본받음 «창세기전2.img»·«GENESIS2.bin» 둘 다 649119072 바이트인데 cue 0개 → /CD/2·/CD/11 404
+ *   (카페 댓글 «cue파일 연결해도 동일하고 다시 설치하고 지정해도 저 메시지 뜨면서 배경음이 안나오는 증상» · 사장님 11-29 「제대로 확인해 연결해도 안된다잖아」) */
+const 원본CD크기 = 649119072;
+function root__원본표끔() { return process.env.G2_원본표끔 === '1'; }
+const 원본CD시작 = ['00:00:00', '16:04:16', '18:48:59', '21:03:43', '23:45:10', '25:38:49', '28:09:54', '28:59:58', '32:28:32', '35:01:53',
+  '37:28:00', '40:50:67', '42:35:02', '44:19:70', '46:13:51', '48:50:08', '50:06:45', '52:10:13', '56:44:24'];
+function 원본크기이미지(폴더들) {
+  for (const d of 폴더들) {
+    let 이름들 = []; try { 이름들 = fs.readdirSync(d); } catch (e) { continue; }
+    for (const n of 이름들) {
+      if (!/\.(bin|img)$/i.test(n) || /창1|GENESIS1|창세기전1|창세기전 1/i.test(n.normalize('NFC'))) continue;
+      try { if (fs.statSync(path.join(d, n)).size === 원본CD크기) return path.join(d, n); } catch (e) { }
+    }
+  }
+  return null;
+}
+function 원본트랙표() {
+  const 트랙 = {};
+  원본CD시작.forEach((t, i) => { const [m, s, f] = t.split(':').map(Number); 트랙[i + 1] = { type: i ? 'AUDIO' : 'MODE1/2352', start: ((m * 60 + s) * 75 + f) * CD_칸 }; });
+  원본CD시작.forEach((t, i) => { 트랙[i + 1].end = i + 1 < 원본CD시작.length ? 트랙[i + 2].start : 원본CD크기; });
+  return 트랙;
+}
 /* 정본 470 — 이 cue 로 배경음 트랙을 낼 수 있나: 이미지가 있고 음악 트랙 수 · cue없음 안내와 본체CD표가 같은 눈으로 본다 */
 function 큐쓸수있나(cue) {
   let 큐읽기 = null; try { 큐읽기 = require(path.join(게임폴더, '설치엔진.js')).큐읽기; } catch (e) { }
@@ -255,11 +279,23 @@ function 본체CD표() {
         if (본체CD기억 && 본체CD기억.열쇠 === 열쇠) return 본체CD기억;
         const 트랙 = 큐트랙(fs.readFileSync(cue, 'latin1'));   /* 정본 470 */
         const 번호 = Object.keys(트랙).map(Number).sort((a, b) => a - b); if (!번호.length) continue;
+        if (!번호.some(k => 트랙[k].type === 'AUDIO') && !root__원본표끔()) continue;   /* 정본 529 — 음악 트랙이 없는 cue(창세기전 1 cue 등)는 건너뛰고 다음 cue 를 본다 */
         번호.forEach((k, i) => { 트랙[k].end = (i + 1 < 번호.length) ? 트랙[번호[i + 1]].start : 크기; });
         본체CD기억 = { 열쇠, bin: c.bin, 트랙 };
         console.log('[본체] 배경음 트랙 — ' + path.basename(c.bin) + ' · 음악 ' + 번호.filter(k => 트랙[k].type === 'AUDIO').length + '개 (' + n + ')');
         return 본체CD기억;
       } catch (e) { continue; }
+    }
+  }
+  /* 정본 529 — cue 로 못 찾으면 원본 CD 와 같은 크기의 이미지 + 원본 트랙 표 */
+  if (!root__원본표끔()) {
+    const bin = 원본크기이미지([...new Set(폴더들)]);
+    if (bin) {
+      const 열쇠 = '원본표|' + bin;
+      if (본체CD기억 && 본체CD기억.열쇠 === 열쇠) return 본체CD기억;
+      본체CD기억 = { 열쇠, bin, 트랙: 원본트랙표() };
+      console.log('[본체] 배경음 트랙 — ' + path.basename(bin) + ' · 음악 18개 (cue 없이 원본 CD 트랙 표)');
+      return 본체CD기억;
     }
   }
   return null;
