@@ -40,9 +40,13 @@
    *   맵 설정은 04_도구/맵_지정적용.js 가 손칠 있는 전투 맵을 구울 때마다 쓴다. 켜는맵[맵] = false 로 한 맵만 끌 수 있다 */
   var 켜는맵 = {};
 
+  /* 정본 523 — 주소 인자는 주소 글자가 같으면 한 번만 푼다: 마을은 인물마다 장마다 이 함수를 불러(town3d 켬) 주소를 수백 번 풀었다
+   *   (측정 창 마을 1 · xbrz4n · CPU×6 · 가만히 8초: URLSearchParams 224ms · 신고 성능기록_휴대폰_20261129_115612 마을 장마다 셸 35ms) · 끄개 __스위치매번 */
+  var _스위치주소 = null, _스위치값 = null;
   function 스위치() {
-    var v = null;
-    try { v = new URLSearchParams(root.location ? root.location.search : '').get('리마스터3D'); } catch (e) {}
+    var v = null, 주소 = root.location ? root.location.search : '';
+    if (!root.__스위치매번 && 주소 === _스위치주소) v = _스위치값;
+    else { try { v = new URLSearchParams(주소).get('리마스터3D'); } catch (e) {} _스위치주소 = 주소; _스위치값 = v; }
     if (v === 'off') return false;
     if (v === 'on') return true;
     if (root.__리마스터3D켬 === false) return false;

@@ -354,6 +354,10 @@
     if (GPU끔) root.__유닛GPU끔 = true;
     /* ★ 정본 460 — 몸 캔버스도 새로 만든다: 그래픽 카드가 멈췄다 돌아오면 옛 캔버스가 «잃음»이라 무엇을 칠해도 빈 채였다(같은 캔버스에 다시 칠하던 옛 길로는 안 나음 · 고성능 카드 신고) */
     if (새캔버스) B.units.forEach(function (u) { var e = u && R.unitEls[u.id]; if (!e) return; (e._layers || []).forEach(function (L) { if (L && L.el && L.el._판) { try { if (L.el._판.parentNode) L.el._판.parentNode.removeChild(L.el._판); } catch (x) { } L.el._판 = null; } }); });
+    /* ★ 정본 522 — 유닛 그림 공급자(파일마다 프레임 캔버스를 쥔 캐시)도 지금 색판으로 새로 만든다 — 그래픽 카드가 멈췄다 돌아오면 «잃음» 표시 없이 그 캔버스들이 비어
+     *   몸 캔버스를 새로 만들어도 빈 조각을 옮겨 그렸다 (신고 유닛안보임진단_PC_20261129_105251 · R0.1.145 · 4-3F · RTX 4070 Ti · 앞서 그래픽 카드 958ms 멈춤 · 몸 0점 · 잃은 캔버스 0 —
+     *   같은 갈래 4060 Ti(510) · 5070 Ti(460)) · 팔레트만갈기 = 색판 걸음과 같은 길(공급자 · 바닥·타일 그림 다시) · 끄개 __공급자다시끔 */
+    if (새캔버스 && !root.__공급자다시끔 && R.팔레트만갈기 && R._palette) { try { R.팔레트만갈기(R._palette); } catch (e공) { } }
     B.units.forEach(function (u) { var e = u && R.unitEls[u.id]; if (e) { e._layerSig = null; (e._layers || []).forEach(function (L) { if (L && L.el) L.el._url = null; }); } try { R.updateUnit(u); } catch (e2) { } });
     try { if (R.apply) R.apply(); } catch (e3) { }
   }
@@ -478,7 +482,7 @@
     if (e.key === 'F8') { e.preventDefault(); e.stopPropagation(); if (창) 닫기(); else 열기(); }
   }, true);
 
-  var API = { 이용안내글: 이용안내글, 배경음진단보내기: 배경음진단보내기, 열기: 열기, 닫기: 닫기, 모으기: 모으기, 기록: function () { return 기록.slice(); }, 판: 판, _zip: zip만들기, _바64: 바64, _만들기: function (보내기) { return 만들기(보내기); }, _유닛안보이나: 유닛안보이나, _유닛다시짓기: 유닛다시짓기, _유닛감시: 유닛감시 };   /* _ 붙은 것은 시험용 */
+  var API = { 유닛다시짓기: 유닛다시짓기, 이용안내글: 이용안내글, 배경음진단보내기: 배경음진단보내기, 열기: 열기, 닫기: 닫기, 모으기: 모으기, 기록: function () { return 기록.slice(); }, 판: 판, _zip: zip만들기, _바64: 바64, _만들기: function (보내기) { return 만들기(보내기); }, _유닛안보이나: 유닛안보이나, _유닛다시짓기: 유닛다시짓기, _유닛감시: 유닛감시 };   /* _ 붙은 것은 시험용 */
   root.G2버그신고 = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
