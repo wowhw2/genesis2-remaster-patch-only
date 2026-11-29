@@ -55,16 +55,21 @@
   /* ★ 시점 다섯 값(기울기·회전·배율·원근·시야)을 전투·마을이 한 값으로 — 개발 패널에는 셸 줄 한 벌만 (전투 칸의 같은 막대는 감춤 · 전투 프리셋은 그대로 이 값을 바꾼다)
    *   기본 = 전투 시점기본(battle_main.js · zoom 30 · dist 0 · fov 34) · ?sce= 직행(측정·대조 도구)은 기억값을 안 읽는다
    *   (사장님 11-05 「개발도구 전투와 월드(마을 포함) 통합해줘」 · 11-06 「월드랑 전투 개발도구 통합하랬잖아」) */
-  var 기울기최대 = 80;   /* [리마스터] 마을·전투 카메라 기울기 위 끝 — 써 보고 조정 (사장님 11-06) */
+  var 기울기최대 = 80;
+  var 기울기건너뛰기끝 = 11;   /* 정본 527 — 0 다음 기울기 (1~10 건너뜀) */   /* [리마스터] 마을·전투 카메라 기울기 위 끝 — 써 보고 조정 (사장님 11-06) */
   var 공유기본 = { tilt: 직행 ? 0 : 45, rot: 0, zoom: 30, dist: 0, fov: 34 }, 공유값 = JSON.parse(JSON.stringify(공유기본));
   try { var 옛공 = JSON.parse(root.localStorage.getItem(공유저장키) || 'null'); if (옛공 && !직행) Object.keys(공유값).forEach(function (k) { if (옛공[k] != null && isFinite(+옛공[k])) 공유값[k] = +옛공[k]; }); } catch (e) {}
+  if (공유값.tilt > 0 && 공유값.tilt < 11) 공유값.tilt = 11;   /* 정본 527 — 예전에 1~10도로 저장된 값은 11 로 */
   function 시점글(k, v) { return k === 'zoom' ? (v / 30).toFixed(2) + '×' : k === 'dist' || k === 'fov' ? String(v) : v + '°'; }
   function 줄맞춤(k) { var d = root.document; if (!d) return; var v = 공유값[k], 막 = d.getElementById('마을3D_' + k), 수 = d.getElementById('마을3D수_' + k), 글 = d.getElementById('v마을3D_' + k);
     if (막 && +막.value !== v) 막.value = v; if (수 && 수.value !== String(v) && d.activeElement !== 수) 수.value = v; if (글) 글.textContent = 시점글(k, v); }
   root.G2공유시점 = { 기본값: function () { return JSON.parse(JSON.stringify(공유기본)); },
     기본으로: function () { Object.keys(공유기본).forEach(function (k) { root.G2공유시점.쓰기(k, 공유기본[k]); }); if (typeof root.G2시점다시적용 === 'function') try { root.G2시점다시적용(); } catch (e) { } },   /* 패드 R3 — 시점 기본값으로 (사장님 11-06 「r3 카메라 시점 기본값으로가 적용이 안돼」) */
     읽기: function (k) { return 공유값[k] != null ? 공유값[k] : 0; },
-    쓰기: function (k, v) { if (!(k in 공유값) || !isFinite(+v)) return; if (k === 'tilt') v = Math.max(0, Math.min(기울기최대, +v));   /* 기울기 0~80 — 0 = 원작 평면 (사장님 11-06 「낮추는건 0도까지 … 높이는건 우선 80까지」) */ 공유값[k] = +v; try { root.localStorage.setItem(공유저장키, JSON.stringify(공유값)); } catch (e) {} 줄맞춤(k); } };
+    쓰기: function (k, v) { if (!(k in 공유값) || !isFinite(+v)) return; if (k === 'tilt') v = Math.max(0, Math.min(기울기최대, +v));
+      /* ★ 정본 527 — 기울기 1~10도는 건너뛴다: 0 = 2D(원작 평면) · 올리면 곧바로 11 · 11 에서 내리면 곧바로 0 (2D↔3D 넘어가는 각도에서 캐릭터·사물이 이상하게 보이던 구간을 아예 안 씀)
+       *   (사장님 11-29 「실제로 유저 입장에서 해당 각도가 큰 효용성이 있는 것도 아니고 그냥 해당 각도를 건너뛰면 어떨까 싶어. 예를들면 0도에서 2d가 되고 각도를 올리면 1도로 가는게 아니라 11도부터 시작하는 방식이랄까?」) · 끄개 __기울기건너뛰기끔 */
+      if (k === 'tilt' && !root.__기울기건너뛰기끔 && v > 0 && v < 기울기건너뛰기끝) v = ((공유값.tilt | 0) >= 기울기건너뛰기끝) ? 0 : 기울기건너뛰기끝;   /* 기울기 0~80 — 0 = 원작 평면 (사장님 11-06 「낮추는건 0도까지 … 높이는건 우선 80까지」) */ 공유값[k] = +v; try { root.localStorage.setItem(공유저장키, JSON.stringify(공유값)); } catch (e) {} 줄맞춤(k); } };
   function 손잡이() {
     var d = root.document, 몸 = d && d.getElementById('셸개발몸');
     if (!몸 || d.getElementById('마을3D줄')) return;

@@ -15041,6 +15041,15 @@
       if (고르기 && a && ctrl.모드인가('TARGET_SELECT')) { try { var 첫 = 원거리단일첫대상(a); if (첫) return 첫; } catch (e첫) { } }
       return (a && a.alive !== false) ? { x: a.x | 0, y: a.y | 0 } : null;
     },
+    /** 정본 524 — 링이 닫힌 뒤 남은 스틱을 버릴지: «자동 대상이 붙는 대상 고르기»면 '버림' · 칸 고르기인데 자동 대상이 없으면(이동·대쉬·워프 등) '풂' · 아직 넘어가는 중이면 '기다림'
+     *   (사장님 11-29 「잔여 키입력을 상황에 따라 구분해서 적용해야해. 자동타겟팅 대상 입력이 있는지를 기준으로 판단하면 될 것 같아.」) */
+    링뒤스틱판정: function () {
+      var 모 = ctrl.현재모드();
+      if (모 !== 'MOVE_DESTINATION_SELECT' && 모 !== 'TARGET_SELECT' && 모 !== 'AI_COORD_SELECT') return '기다림';
+      if (모 !== 'TARGET_SELECT') return '풂';
+      try { var 세 = ctrl.명령세션상태 && ctrl.명령세션상태(), a = (세 && 세.행위자) || ctrl.actor; if (a && 원거리단일첫대상(a)) return '버림'; } catch (e판) { return '버림'; }
+      return '풂';
+    },
     /** 매 프레임(패드 모드) — 차례가 바뀌었거나 칸 고르기에 막 들어왔으면 그 프레임에 커서를 캐릭터 칸으로 · 카메라는 차례 초점이 옮기므로 건드리지 않는다
      *   (2026-11-08 사장님 「턴 돌아왔을때 카메라가 캐릭터에 고정될때, 커서 위치도 바로 카메라 위치로 가야하는데 그게 안되는지 캐릭터 위치에서 십자키를 눌러도 바로 커서가 이동하지않고 한번 더눌러야 이동해.」)
      *   첫 십자가 «캐릭터 칸으로 옮기기»에 쓰여 한 번 버려졌다 */
@@ -15439,7 +15448,11 @@
       if (공유 && !e) i.value = 공유.읽기(id);   /* 다시 적용(전투 진입) — 마을에서 바꾼 값 */
       if (o) o.textContent = fmt(+i.value);
       set(+i.value); if (!window.__시점몰기) R.apply();   /* 정본 400 — 다시 적용은 끝에 한 번 */
-      if (공유 && e) 공유.쓰기(id, +i.value);
+      if (공유 && e) {
+        공유.쓰기(id, +i.value);
+        /* 정본 527 — 공유 시점이 기울기 1~10도를 건너뛰어 다른 값이 됐으면 막대·화면도 그 값으로 */
+        if (id === 'tilt' && +공유.읽기(id) !== +i.value) { i.value = 공유.읽기(id); if (o) o.textContent = fmt(+i.value); set(+i.value); if (!window.__시점몰기) R.apply(); }
+      }
     }
     _시점적용들.push(function () { go(); });
     i.addEventListener('input', go); go();
