@@ -3094,6 +3094,7 @@ Controller.prototype._대상사망 = function (D, A, 목록, i, rep) {
    * 평타는 원본 `0x1DB50` 을 바로 여기서 거치지만, 마법 등은 아래 공통 경로에서
    * 사망 연출 직전에 거친다. */
   D._S4사망검사함 = true;
+  D._S4창 = true;   /* 정본 516 — HP 0 이벤트가 도는 동안만 «아직 목록에 있음»(scecontext 리스트에있나) · 뒤() 머리에서 끈다 */
   try {
     if (self.svc.HP변경알림) {
       보 = self.svc.HP변경알림({
@@ -3105,6 +3106,7 @@ Controller.prototype._대상사망 = function (D, A, 목록, i, rep) {
   } catch (e) { 동기 = e; }
 
   var 뒤 = function () {
+    D._S4창 = false;   /* 정본 516 — S4 가 끝났다 */
     /* ★★★ `0x1ED6D` — 원본은 `call 0x1DB1D` 가 **돌아온 뒤 조건 없이**
      *   대상 슬롯을 0 으로 만든다. 회복·진영이탈이어도 마찬가지다 (GPT 29차). */
     if (목록 && i !== undefined) 목록[i] = null;
@@ -4934,6 +4936,7 @@ Controller.prototype._사망처리 = function (res, 반격앞) {
                       * 그대로 적용해야 하기 때문이다. */
                      if (u._S4사망검사함 || !self.svc.HP변경알림) return null;
                      u._S4사망검사함 = true;
+                     u._S4창 = true;   /* 정본 516 — 다음 then 머리에서 끈다 */
                      var 보 = self.svc.HP변경알림({
                        변경유닛: u, 주체유닛: res.actor || null,
                        이전HP: 0, 이후HP: 0,
@@ -4943,6 +4946,7 @@ Controller.prototype._사망처리 = function (res, 반격앞) {
                    })
                    .then(function () { return 대본끝건너뜀 ? null : self._이벤트끝날때까지(); })
                    .then(function () {
+                     u._S4창 = false;   /* 정본 516 — S4 가 끝났다 */
                      if (대본끝건너뜀 || self._대본끝) { 대본끝건너뜀 = true; u._S4사망검사함 = false; return null; }
                      /* ★ 사망 연출로 안 가는 두 갈래(되살아남 · 퇴장)는 켜 둔 «연출 중» 표시를 내린다 — `_대상사망` 주석 (2026-10-06 4-8 GS) */
                      var 표시내림 = function () { try { if (self.svc.dyingUnit) self.svc.dyingUnit(u, false); } catch (e내림) {} };

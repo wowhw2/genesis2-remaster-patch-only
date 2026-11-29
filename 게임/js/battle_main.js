@@ -3230,13 +3230,14 @@
           var S4완료 = !!u._S4사망검사함;
           if (!u._S4사망검사함 && ctrl && ctrl.svc && ctrl.svc.HP변경알림) {
             u._S4사망검사함 = true;
+            u._S4창 = true;   /* 정본 516 — HP 0 이벤트가 도는 동안만 «아직 목록에 있음» · S4대기 가 풀리면 끈다 */
             var 알림;
             try {
               알림 = ctrl.svc.HP변경알림({
                 변경유닛: u, 주체유닛: actor || null,
                 이전HP: 0, 이후HP: 0, 까닭: '사망', 원본경계: '0x1DB50'
               });
-            } catch (eS4) { u._S4사망검사함 = false; throw eS4; }
+            } catch (eS4) { u._S4사망검사함 = false; u._S4창 = false; throw eS4; }
             /* ★★ 이 무신이 «이벤트가 쏜 것»이면(대본 실행기가 이 연출을 기다리는 중) 이벤트 끝을 기다리지 않는다 —
              *   그 이벤트는 바로 이 연출을 기다리므로 서로 기다리다 상한 20초를 채웠다. S4 는 «실행 중이라 미룬다»로 연출 뒤에 돈다.
              *   (2026-10-10 사장님 「무신멸뢰옥 중간에 죽으면 … 또 한참 멈추잖아!」 · 「적군 사용시 문제 … 성검 탐색에서 이루스가 사용」
@@ -3247,7 +3248,7 @@
               /* ★ 연출 «안»이다 — 연출 잠금은 이 무신 연출 자신이라 빼고 이벤트만 기다린다 (2026-09-29 · 20초 멈춤) */
               if (이벤트안) return null;
               return ctrl._이벤트끝날때까지 ? ctrl._이벤트끝날때까지(null, { 연출잠금: false }) : null;
-            }).then(function () { S4완료 = true; });
+            }).then(function () { S4완료 = true; u._S4창 = false; }, function (eS4대기) { u._S4창 = false; throw eS4대기; });
           }
           return S4대기.then(function () {
             if (u.alive && (u.hp | 0) > 0) {
