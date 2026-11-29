@@ -11906,6 +11906,18 @@ function 만들기(환경) {
   function 표식그리기(칸들, 그림, 그림W, 그림H) {
     if (!지정 || !지형tex) return 0;
     if (!칸들 || !칸들.length || !그림) { 표식판.수 = 0; return 0; }
+    /* 정본 521 — 범위 그림 판을 두 장까지 따로 둔다: 이동 범위 ↔ 공격·마법 범위처럼 그림이 바뀔 때마다 큰 그림(맵 × 스케일러 배수)을 다시 올려
+     *   한 장 170~210ms 를 잡았다(신고 성능기록_PC_20261128_194844 · 20261129_012553·012908 — 3-3 3D 대상 고르기 «3D:표식3D» 172·188·210ms)
+     *   이미 올린 그림이면 그 판으로 바꾸기만 · 새 그림은 다른 판에 · 넘치면 가장 오래 안 쓴 판을 다시 쓴다 · 끄개 window.__표식판한장 */
+    const 묶 = 표식판.묶 || (표식판.묶 = []);
+    if (그림 !== 표식판.그림 && !window.__표식판한장) {
+      const 찾 = 묶.find(e => e.그림 === 그림);
+      if (찾) { 표식판.tex = 찾.tex; 표식판.그림 = 찾.그림; 찾.때 = 표식판.셈 = (표식판.셈 | 0) + 1; }
+      else if (그림.complete !== false && 표식판.tex) {
+        if (묶.length >= 2) { const 옛 = 묶.reduce((a, b) => (a.때 < b.때 ? a : b)); 묶.splice(묶.indexOf(옛), 1); 표식판.tex = 옛.tex; }
+        else 표식판.tex = gl.createTexture();
+      }
+    }
     if (그림 !== 표식판.그림 && 그림.complete !== false) {
       if (!표식판.tex) 표식판.tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, 표식판.tex);
@@ -11922,6 +11934,7 @@ function 만들기(환경) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       표식판.그림 = 그림;
+      if (!window.__표식판한장) { 묶.forEach((e, i) => { if (e.tex === 표식판.tex) 묶.splice(i, 1); }); 묶.push({ 그림: 그림, tex: 표식판.tex, 때: 표식판.셈 = (표식판.셈 | 0) + 1 }); }
     }
     if (!표식판.tex || 표식판.그림 !== 그림) return 0;
     const 진폭 = (+document.getElementById('amp').value * 단배수);
