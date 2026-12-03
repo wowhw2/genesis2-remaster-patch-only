@@ -237,6 +237,7 @@
         try { if (root.ctrl) o.모드 = root.ctrl.mode; if (root.battle) o.턴 = root.battle.turn + '/' + root.battle.phase; } catch (e3) { }
         try { var R0 = root.R; if (R0 && R0.cam) { o.기울기 = Math.round(R0.cam.tilt || 0); o.켬3D = !!(R0.host && R0.host.classList && R0.host.classList.contains('g2-3d맵')); } } catch (e4) { }
         try { if (root.G2Scaler && root.G2Scaler.cur) o.스케일러 = root.G2Scaler.cur(); } catch (e5) { }
+        try { if (root.localStorage && root.localStorage.getItem('g2.팔레트GPU끔') === '1') o.팔레트GPU끔 = true; } catch (e5b) { }   /* 정본 592 — 껐는데도 죽는지 신고로 가린다 */
         try { if (performance.memory) o.메모리MB = Math.round(performance.memory.usedJSHeapSize / 1048576) + ' / ' + Math.round(performance.memory.jsHeapSizeLimit / 1048576); } catch (e6) { }
         /* 캔버스 — 그림 메모리를 가장 많이 먹는다(화면에 붙은 것만 셈) */
         try { var cs = document.getElementsByTagName('canvas'), 화소 = 0; for (var ci = 0; ci < cs.length; ci++) 화소 += (cs[ci].width * cs[ci].height) || 0; o.캔버스 = cs.length + '장 ' + (화소 / 1e6).toFixed(1) + 'M화소'; o.요소 = document.getElementsByTagName('*').length; } catch (e7) { }
@@ -269,6 +270,17 @@
               try { if (typeof root.G2시점다시적용 === 'function') root.G2시점다시적용(); } catch (e3) { }
               try { if (root.console) root.console.warn('[3D] 지난번에 3D 전투를 시작하다 게임이 꺼져(튕김) 3D 를 껐습니다'); } catch (e4) { }
               if (root.G2Scaler.알림) root.G2Scaler.알림('지난번에 3D 전투를 시작하다 게임이 꺼져 3D 화면을 껐습니다.\n게임 설정 › 화면 › 3D 기울기에서 다시 켤 수 있습니다.');
+            }
+            /* 정본 592 — 웹뷰 그림 프로세스가 전투 중 죽었으면(새 앱 1001) 다음부터 유닛·맵 색 바꾸기를 그래픽 카드(WebGL2 · palettegpu.js) 대신 CPU 로
+             *   신고 튕김기록_휴대폰_20261204_010632·011037·013035 — AYN Odin2 웹뷰 101 · 1-1(3D 켬·끔)·2-1(기울기 0 · 3D 끔) 전투 시작(BOOTSTRAP) 15~21초에 «충돌»
+             *   ⇒ 3D 가 아니다(562 짐작 틀림) · 전투에서만 쓰는 그래픽 카드 길은 팔레트 GPU(WebGL2 그림을 2D 판으로 옮김) · 끄기 __튕김팔레트끔막음 */
+            if (상 && /그림 프로세스 죽음/.test(줄[i]) && /^BATTLE/.test(String(상.화면 || '')) && !root.__튕김팔레트끔막음) {
+              var 이미 = ''; try { 이미 = root.localStorage.getItem('g2.팔레트GPU끔') || ''; } catch (e5) { }
+              if (이미 !== '1') {
+                try { root.localStorage.setItem('g2.팔레트GPU끔', '1'); } catch (e6) { }
+                try { if (root.console) root.console.warn('[튕김] 지난번 전투 중 화면 그림 프로세스가 죽어 팔레트 GPU 를 껐습니다(CPU 로 칠함)'); } catch (e7) { }
+                if (root.G2Scaler && root.G2Scaler.알림) root.G2Scaler.알림('지난번 전투 중 화면이 꺼져, 이 기기에서는 그래픽 가속 일부를 끄고 그립니다.\n게임 속도가 조금 느려질 수 있습니다.');
+              }
             }
             break;
           }
