@@ -908,7 +908,13 @@ var API = {
   /** 인라인 style 에 넣을 확대 보간 방식 */
   rendering: function () { return N > 1 ? 'auto' : 'pixelated'; },
   /** 바뀌면 fn() 호출 — 실행기는 여기서 자산을 다시 굽습니다. */
-  onChange: function (fn) { LISTENERS.push(fn); },
+  /* 정본 596 — 열쇠를 주면 같은 열쇠의 옛 처리기를 빼고 바꿔 단다: 전투 모듈(battle_main.js)은 전투에 들어갈 때마다 다시 돌아
+   *   처리기를 새로 달았는데 빼는 길이 없어 옛 전투(렌더러·battle·그림판)를 통째로 쥐고 있었다 — 다시 열 때마다 +108MB(측정 탭 13-4 여섯 번 198→846MB)
+   *   신고 튕김기록_휴대폰_20261204_110519(웹뷰 157 · 켠 지 35분 · JS 670MB · 그림 프로세스 «시스템이 거둠») */
+  onChange: function (fn, 열쇠) {
+    if (열쇠 != null) { fn.__열쇠 = String(열쇠); for (var i = LISTENERS.length - 1; i >= 0; i--) if (LISTENERS[i].__열쇠 === fn.__열쇠) LISTENERS.splice(i, 1); }
+    LISTENERS.push(fn);
+  },
 
   /* ══════════════════════════════════════════════════════════════════
    *  ★★★ **좁힌 xBRZ 손잡이** — 개발 패널이 값을 넣어 최적값을 찾는다

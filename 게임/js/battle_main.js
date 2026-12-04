@@ -13058,7 +13058,7 @@
   var cursorAcc = 0;
   var _ev앞 = null;        /* 이벤트 진행 상태 — 바뀔 때만 커서를 다시 건다 */
   /* 필터가 바뀌면 지금 커서를 다시 건다(키가 달라져 새로 굽는다) */
-  try { if (window.G2Scaler && G2Scaler.onChange) G2Scaler.onChange(function () { try { curCache = {}; stage._cur = null; applyCursorImage(); } catch (e) {} }); } catch (e) {}
+  try { if (window.G2Scaler && G2Scaler.onChange) G2Scaler.onChange(function () { try { curCache = {}; stage._cur = null; applyCursorImage(); } catch (e) {} }, '전투:커서'); } catch (e) {}   /* 정본 596 — 열쇠 */
   function applyCursorImage() {
     var s, fd = ctrl.facingDraft() || (battle && battle.배치방향) || null;
     /* ★ 이벤트 중에는 커서 그림을 감춘다 — 원본은 커서를 화자에 붙였다가 `0x4A321` 로 치운다 */
@@ -16506,7 +16506,7 @@
           } catch (x) {}
           try { 취소정리(); } catch (x) {}
         });
-      });
+      }, '전투:스케일러전환');   /* 정본 596 — 전투마다 다시 달 때 옛 것을 뺀다(옛 전투 통째로 붙잡던 누수) */
 
       /* ★★★ **층별 bitmap 전수검사** — 「모든 층의 그림이 논리 크기 × N 인가」
        *
@@ -16652,7 +16652,7 @@
         if (줄 && 줄.title && !줄.getAttribute('data-원래설명'))
           줄.setAttribute('data-원래설명', 줄.title);
       });
-      G2Scaler.onChange(function () { try { 글갱신(); 쓸모갱신(); } catch (e) {} });
+      G2Scaler.onChange(function () { try { 글갱신(); 쓸모갱신(); } catch (e) {} }, '전투:설정글');   /* 정본 596 — 열쇠 */
 
       /* 처음 한 번 — 패널 슬라이더 초기값을 엔진에 맞춘다 */
       var v0 = G2Scaler.좁힘값();
