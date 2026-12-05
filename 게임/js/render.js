@@ -6751,6 +6751,23 @@ Renderer.prototype._판평면끄기 = function (판, 원래모양) {
   판.style.perspective = '';
   판.style.transformStyle = 원래모양 || 'preserve-3d';
 };
+/* ★ 정본 604 — 기울기·회전 0 이고 3D 맵이 아니면(보이는 것이 2D) 화면 판(#view) 안을 모두 평면(transform-style:flat)으로 그린다
+ *   화면은 2D 인데 속은 3D 를 켤 수 있는 짜임(preserve-3d)이라 바닥 조각·판마다 합성 층이 따로 생겼다 — 10-4 휴대폰 크기 463층
+ *   ⇒ 신고 버그신고_휴대폰_20261204_123230(갤럭시 · 2D · 10-4 평균 32fps «다인전투시엄청느려짐») · PC 인텔 내장 그래픽 5-2 2fps 3초
+ *   잼(안드로이드 에뮬레이터 · 같은 크기): 층 463 → 121 · 가만히 48 → 56fps · 화면 같음 · 사장님 12-05 «1로 해»(①)
+ *   CSS 한 줄(!important)이라 전투 중 새로 생기는 유닛·연출 판도 따른다 · 기울이거나 돌리거나 3D 맵이면 표시를 떼 예전 그대로 · 끄기 __2D평면끔 */
+var 이차원평면규칙 = false;
+Renderer.prototype._2D평면적용 = function () {
+  var h = this.host;
+  if (!h || !h.classList || typeof document === 'undefined') return;
+  if (!이차원평면규칙) {
+    이차원평면규칙 = true;
+    try { var 규 = document.createElement('style'); 규.textContent = '.g2-평면2d, .g2-평면2d * { transform-style: flat !important; }'; (document.head || document.documentElement).appendChild(규); } catch (e규) { }
+  }
+  var c = this.cam || {};
+  var 켬 = !root.__2D평면끔 && !(c.tilt || c.rot) && !h.classList.contains('g2-3d맵');
+  if (켬 !== h.classList.contains('g2-평면2d')) h.classList.toggle('g2-평면2d', 켬);
+};
 Renderer.prototype._평면대열적용 = function (worldTf) {
   if (!this.world || !this.host) return;
   /* ☠ 2026-10-04 기본 꺼짐 — 사장님 「링커맨드 위치랑 이펙트랑 다 문제 생겼는데 너때문이야?」 · 원인 확정 전까지 켜기 스위치로만 돈다
@@ -13780,6 +13797,7 @@ Renderer.prototype._apply본 = function () {
   this._원경시차반영(vcx, vcy);
   this._스프라이트대열정렬();
   try { this._평면대열적용(worldTf); } catch (e평면) { if (root.console) console.warn('[평면대열]', e평면 && e평면.message); }
+  try { this._2D평면적용(); } catch (e2d) { }   /* 정본 604 */
   if (this._map3dFaceOwnerProbe) this._map3dFaceOwnerProbe.sync();
   if (this._map3dMapxBuildingPreview &&
       typeof this._map3dMapxBuildingPreview.syncOwner === 'function')
