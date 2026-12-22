@@ -238,6 +238,7 @@
         try { var R0 = root.R; if (R0 && R0.cam) { o.기울기 = Math.round(R0.cam.tilt || 0); o.켬3D = !!(R0.host && R0.host.classList && R0.host.classList.contains('g2-3d맵')); } } catch (e4) { }
         try { if (root.G2Scaler && root.G2Scaler.cur) o.스케일러 = root.G2Scaler.cur(); } catch (e5) { }
         try { if (root.localStorage && root.localStorage.getItem('g2.팔레트GPU끔') === '1') o.팔레트GPU끔 = true; } catch (e5b) { }   /* 정본 592 — 껐는데도 죽는지 신고로 가린다 */
+        try { if (root.localStorage && root.localStorage.getItem('g2.전투3D굽기끔') === '1') o.전투3D굽기끔 = true; } catch (e5c) { }   /* 정본 701 — 3D 굽기까지 끈 뒤에도 죽는지 */
         try { if (performance.memory) o.메모리MB = Math.round(performance.memory.usedJSHeapSize / 1048576) + ' / ' + Math.round(performance.memory.jsHeapSizeLimit / 1048576); } catch (e6) { }
         /* 캔버스 — 그림 메모리를 가장 많이 먹는다(화면에 붙은 것만 셈) */
         try { var cs = document.getElementsByTagName('canvas'), 화소 = 0; for (var ci = 0; ci < cs.length; ci++) 화소 += (cs[ci].width * cs[ci].height) || 0; o.캔버스 = cs.length + '장 ' + (화소 / 1e6).toFixed(1) + 'M화소'; o.요소 = document.getElementsByTagName('*').length; } catch (e7) { }
@@ -280,6 +281,15 @@
                 try { root.localStorage.setItem('g2.팔레트GPU끔', '1'); } catch (e6) { }
                 try { if (root.console) root.console.warn('[튕김] 지난번 전투 중 화면 그림 프로세스가 죽어 팔레트 GPU 를 껐습니다(CPU 로 칠함)'); } catch (e7) { }
                 if (root.G2Scaler && root.G2Scaler.알림) root.G2Scaler.알림('지난번 전투 중 화면이 꺼져, 이 기기에서는 그래픽 가속 일부를 끄고 그립니다.\n게임 속도가 조금 느려질 수 있습니다.');
+              } else if (상.팔레트GPU끔 && !root.__튕김3D굽기끔막음) {
+                /* ★ 정본 701 — 팔레트 GPU 를 끈 «뒤에도» 전투에서 또 죽었으면 다음 단계: 3D 맵을 아예 굽지 않는다(리마스터3D.js 스위치 · 3D 를 꺼도 전투마다 WebGL 판을 지어 두었다)
+                 *   신고 튕김기록_휴대폰_20261222_002800·002841·002937 — 웹뷰 101 · 1-1 전투 시작(BOOTSTRAP) 11~20초 «충돌» 4분 새 네 번 · 3D 끔 · 기울기 0 · 팔레트GPU끔 켜진 채 */
+                var 이미3 = ''; try { 이미3 = root.localStorage.getItem('g2.전투3D굽기끔') || ''; } catch (e8) { }
+                if (이미3 !== '1') {
+                  try { root.localStorage.setItem('g2.전투3D굽기끔', '1'); } catch (e9) { }
+                  try { if (root.console) root.console.warn('[튕김] 팔레트 GPU 를 끈 뒤에도 전투 중 화면 그림 프로세스가 죽어 3D 맵 굽기를 껐습니다'); } catch (e10) { }
+                  if (root.G2Scaler && root.G2Scaler.알림) root.G2Scaler.알림('지난번 전투 중 화면이 또 꺼져, 이 기기에서는 3D 맵을 쓰지 않고 원작 화면으로 그립니다.');
+                }
               }
             }
             break;
